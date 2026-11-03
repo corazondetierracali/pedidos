@@ -161,7 +161,6 @@
     <div class="paso"><span>☝️</span><span>Antes de pedir debes estar registrado. Si es tu primera vez, regístrate primero.</span></div>
     <button class="principal" id="btn-ir-registro">Regístrate</button>
     <button class="principal secundario" id="btn-ir-pedido">Hacer pedido</button>
-    <p class="nota" id="portada-nota"></p>
   </section>
 
   <section id="p-inicio" class="tarjeta oculto">
@@ -313,9 +312,6 @@
   function portada() {
     var abierto = !!(E.inicio && E.inicio.abierto);
     $('btn-ir-pedido').disabled = !abierto;
-    $('portada-nota').textContent = abierto ? ''
-      : 'Por ahora no estamos recibiendo pedidos. ' + ((E.inicio && E.inicio.motivo) || '') +
-        ' Regístrate y te avisaremos por correo cuando abramos.';
     ver('portada');
   }
   /* desdePedido: llegó desde "Hacer pedido" con un celular y correo nuevos. */
