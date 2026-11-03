@@ -95,6 +95,9 @@
   button { font-family:inherit; font-size:16px; cursor:pointer; }
   .principal { width:100%; margin-top:18px; padding:15px; background:var(--verde); color:#fff; border:0; border-radius:999px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; font-size:15px; }
   .principal:disabled { background:#9fb093; cursor:default; }
+  .secundario { background:#fff; color:var(--verde); border:2px solid var(--verde); }
+  .secundario:disabled { background:#f3f1ea; color:#a9a698; border-color:#d3d0c6; }
+  .paso { display:flex; gap:10px; align-items:flex-start; background:var(--verde-claro); border-radius:12px; padding:12px 14px; font-size:14px; font-weight:600; color:var(--verde-osc); }
   .enlace { background:none; border:0; color:var(--pizarra); text-decoration:underline; padding:12px 0; font-size:14px; width:100%; }
   .nota { font-size:13px; color:var(--gris); }
   .error { font-size:14px; color:var(--rojo); margin-top:10px; white-space:pre-line; }
@@ -150,6 +153,15 @@
     <h2>Pedidos cerrados</h2>
     <p id="cerrado-texto"></p>
     <p class="nota" id="cerrado-contacto"></p>
+    <button class="enlace oculto" id="btn-cerrado-volver">Volver al inicio</button>
+  </section>
+
+  <section id="p-portada" class="tarjeta oculto">
+    <h2>Bienvenido</h2>
+    <div class="paso"><span>☝️</span><span>Antes de pedir debes estar registrado. Si es tu primera vez, regístrate primero.</span></div>
+    <button class="principal" id="btn-ir-registro">Regístrate</button>
+    <button class="principal secundario" id="btn-ir-pedido">Hacer pedido</button>
+    <p class="nota" id="portada-nota"></p>
   </section>
 
   <section id="p-inicio" class="tarjeta oculto">
@@ -162,6 +174,7 @@
     <div class="error" id="inicio-error"></div>
     <button class="principal" id="btn-continuar">Continuar</button>
     <p class="nota">Si es tu primera vez, te registras en el siguiente paso.</p>
+    <button class="enlace" id="btn-inicio-volver">Volver</button>
   </section>
 
   <section id="p-nocoincide" class="tarjeta oculto">
@@ -173,18 +186,32 @@
 
   <section id="p-registro" class="tarjeta oculto">
     <h2>Regístrate</h2>
-    <p class="nota">Es tu primera vez con este celular y correo. Solo te lo pedimos una vez.</p>
+    <p class="nota">Solo te lo pedimos una vez. Con estos datos haces tus pedidos y te avisamos de cada nueva entrega.</p>
+    <label for="reg-tel">Celular</label>
+    <input id="reg-tel" type="tel" inputmode="numeric" autocomplete="tel" placeholder="3001234567">
+    <label for="reg-correo">Correo electrónico</label>
+    <input id="reg-correo" type="email" autocomplete="email" placeholder="tucorreo@ejemplo.com">
     <label for="nombre">Nombre completo</label>
     <input id="nombre" type="text" autocomplete="name">
     <label for="direccion">Dirección</label>
     <input id="direccion" type="text" autocomplete="street-address">
     <label for="unidad">Unidad residencial o barrio</label>
     <input id="unidad" type="text">
-    <div class="legal">En cumplimiento de la Ley 1581 de 2012, CORAZON DE TIERRA solicita su autorización para tratar sus datos de contacto y entrega con la única finalidad de procesar y enviar su pedido. Puede solicitar la eliminación de su información escribiéndonos al WhatsApp <span id="legal-wa">3232864796</span>.</div>
+    <div class="legal">En cumplimiento de la Ley 1581 de 2012, CORAZON DE TIERRA solicita su autorización para tratar sus datos de contacto y entrega con la finalidad de procesar y enviar sus pedidos y enviarle avisos de nuevas entregas y novedades. Puede solicitar la eliminación de su información escribiéndonos al WhatsApp <span id="legal-wa">3232864796</span>.</div>
     <div class="casilla"><input id="acepta" type="checkbox"><label for="acepta" style="margin:0"><b>Apruebo el manejo de datos</b></label></div>
     <div class="error" id="registro-error"></div>
-    <button class="principal" id="btn-registrar">Registrarme y continuar</button>
-    <button class="enlace" id="btn-volver-inicio">Cambiar celular o correo</button>
+    <button class="principal" id="btn-registrar">Registrarme</button>
+    <button class="enlace" id="btn-volver-inicio">Volver</button>
+  </section>
+
+  <section id="p-regok" class="tarjeta oculto">
+    <h2 id="regok-titulo"></h2>
+    <p id="regok-texto"></p>
+    <div class="aviso-correo" id="regok-aviso">
+      <b>📩 Te avisamos por correo</b>
+      <span id="regok-correo"></span>
+    </div>
+    <button class="principal" id="btn-regok-pedir">Hacer mi pedido ahora</button>
   </section>
 
   <section id="p-catalogo" class="oculto">
@@ -227,7 +254,7 @@
 <script>
   var E = { tel:'', correo:'', nombre:'', tienda:null, cant:{}, inicio:null, fotos:{}, fotosPedidas:false }, FOTOS_EL = {};
   var $ = function (id) { return document.getElementById(id); };
-  var PANTALLAS = ['cargando','cerrado','inicio','nocoincide','registro','catalogo','entrega','listo'];
+  var PANTALLAS = ['cargando','cerrado','portada','inicio','nocoincide','registro','regok','catalogo','entrega','listo'];
 
   function ver(nombre) {
     PANTALLAS.forEach(function (p) { $('p-' + p).classList.toggle('oculto', p !== nombre); });
@@ -267,6 +294,8 @@
     franja(false, 'Pedidos cerrados', '');
     $('cerrado-texto').textContent = mensaje || 'En este momento no estamos recibiendo pedidos.';
     contacto($('cerrado-contacto'), E.inicio && E.inicio.whatsapp);
+    if (E.inicio) E.inicio.abierto = false;
+    $('btn-cerrado-volver').classList.toggle('oculto', !E.inicio);
     ver('cerrado');
   }
   function textoRonda() {
@@ -280,10 +309,40 @@
     cargarFotos();
     ver('catalogo');
   }
+  /* Portada: registro primero; el botón de pedido solo se activa con ronda abierta. */
+  function portada() {
+    var abierto = !!(E.inicio && E.inicio.abierto);
+    $('btn-ir-pedido').disabled = !abierto;
+    $('portada-nota').textContent = abierto ? ''
+      : 'Por ahora no estamos recibiendo pedidos. ' + ((E.inicio && E.inicio.motivo) || '') +
+        ' Regístrate y te avisaremos por correo cuando abramos.';
+    ver('portada');
+  }
+  /* desdePedido: llegó desde "Hacer pedido" con un celular y correo nuevos. */
+  function irRegistro(desdePedido) {
+    E.desdePedido = !!desdePedido;
+    $('reg-tel').value = desdePedido ? E.tel : ($('reg-tel').value || '');
+    $('reg-correo').value = desdePedido ? E.correo : ($('reg-correo').value || '');
+    $('registro-error').textContent = '';
+    ver('registro');
+  }
+  function registrado(res) {
+    var abierto = !!(E.inicio && E.inicio.abierto);
+    if (abierto && E.desdePedido && !res.ya) return entrar(res);
+    E.regRes = res;
+    $('regok-titulo').textContent = res.ya ? 'Ya estás en nuestra red, ' + res.nombre : '¡Bienvenido, ' + res.nombre + '!';
+    $('regok-texto').textContent = res.ya ? 'Este celular y este correo ya estaban registrados. No tienes que hacer nada más.'
+      : 'Tu registro quedó listo. Ya haces parte de nuestra red de alimentos vivos.';
+    $('regok-correo').textContent = abierto
+      ? 'Ya puedes hacer tu pedido para la entrega del ' + E.inicio.entrega + '.'
+      : 'Cuando abramos pedidos para la próxima entrega te avisaremos a ' + E.correo.trim() + '. Si no lo ves, busca en Spam o Promociones.';
+    $('btn-regok-pedir').classList.toggle('oculto', !abierto);
+    ver('regok');
+  }
   function atender(res, errEl) {
     if (res.estado === 'ok') return entrar(res);
-    if (res.estado === 'nuevo') return ver('registro');
-    if (res.estado === 'no_coincide') { contacto($('nocoincide-contacto'), E.inicio.whatsapp); return ver('nocoincide'); }
+    if (res.estado === 'nuevo') return irRegistro(true);
+    if (res.estado === 'no_coincide') { E.revisar = 'inicio'; contacto($('nocoincide-contacto'), E.inicio.whatsapp); return ver('nocoincide'); }
     if (res.estado === 'cerrado') return cerrado(res.mensaje);
     errEl.textContent = res.mensaje || 'Revisa los datos.';
   }
@@ -391,12 +450,22 @@
     E.tel = $('tel').value; E.correo = $('correo').value;
     llamar('apiIdentificar', [E.tel, E.correo], this, function (res) { atender(res, $('inicio-error')); }, $('inicio-error'));
   };
-  $('btn-revisar').onclick = function () { ver('inicio'); };
-  $('btn-volver-inicio').onclick = function () { ver('inicio'); };
+  $('btn-revisar').onclick = function () { ver(E.revisar || 'inicio'); };
+  $('btn-ir-registro').onclick = function () { irRegistro(false); };
+  $('btn-ir-pedido').onclick = function () { if (!this.disabled) { $('inicio-error').textContent = ''; ver('inicio'); } };
+  $('btn-inicio-volver').onclick = portada;
+  $('btn-cerrado-volver').onclick = portada;
+  $('btn-volver-inicio').onclick = function () { if (E.desdePedido) ver('inicio'); else portada(); };
+  $('btn-regok-pedir').onclick = function () { if (E.regRes) entrar(E.regRes); };
   $('btn-registrar').onclick = function () {
+    E.tel = $('reg-tel').value; E.correo = $('reg-correo').value;
     var d = { telefono:E.tel, correo:E.correo, nombre:$('nombre').value, direccion:$('direccion').value,
       unidad:$('unidad').value, acepta:$('acepta').checked };
-    llamar('apiRegistrar', [d], this, function (res) { atender(res, $('registro-error')); }, $('registro-error'));
+    llamar('apiRegistrar', [d], this, function (res) {
+      if (res.estado === 'ok') return registrado(res);
+      if (res.estado === 'no_coincide') { E.revisar = 'registro'; contacto($('nocoincide-contacto'), E.inicio.whatsapp); return ver('nocoincide'); }
+      $('registro-error').textContent = res.mensaje || 'Revisa los datos.';
+    }, $('registro-error'));
   };
   $('btn-seguir').onclick = function () {
     var sel = $('plataforma'); sel.textContent = '';
@@ -442,9 +511,9 @@
     .withSuccessHandler(function (res) {
       E.inicio = res;
       if (res.whatsapp) $('legal-wa').textContent = res.whatsapp;
-      if (!res.abierto) return cerrado(res.motivo);
-      franja(true, 'Pedidos abiertos', textoRonda());
-      ver('inicio');
+      if (res.abierto) franja(true, 'Pedidos abiertos', textoRonda());
+      else franja(false, 'Pedidos cerrados', 'Regístrate y te avisamos de la próxima entrega');
+      portada();
     })
     .withFailureHandler(function () { cerrado('No pudimos cargar la página. Intenta de nuevo en un momento.'); })
     .apiInicio();
