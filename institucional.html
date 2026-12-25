@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Clientes institucionales · Corazón de Tierra</title>
+<meta name="theme-color" content="#2B5615">
+<link rel="icon" href="logo.png">
+<script>
+/* Puente con el gestor (Google Apps Script). Envía los datos sin cuentas de Google del navegador.
+   Si Google no responde, reintenta una vez; los envíos llevan una huella para no duplicar pedidos ni registros. */
+(function () {
+  var API = "https://script.google.com/macros/s/AKfycbzUwuO3Fi0CjtldIwJ4CEdKZPK61EsmP8bYFTL5YhTzdDWJVcxjGFVmS3WZ6OGWq2DkUw/exec";
+  var UNA_VEZ = { apiInstPedido: 1, apiInstRegistrar: 1 };
+  var activos = 0, reloj = null, aviso = null;
+  function lento(mostrar) {
+    if (mostrar && !aviso) {
+      aviso = document.createElement("div");
+      aviso.textContent = "⏳ Seguimos procesando… no cierres la página";
+      aviso.setAttribute("role", "status");
+      aviso.style.cssText = "position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:9999;background:#3E4560;color:#fff;" +
+        "padding:10px 18px;border-radius:999px;font:600 14px Montserrat,Arial,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:92%;text-align:center;";
+      document.body.appendChild(aviso);
+    } else if (!mostrar && aviso) { aviso.remove(); aviso = null; }
+  }
+  function huella() {
+    try { return crypto.randomUUID(); } catch (e) {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    }
+  }
+  function intento(fn, args, id, ms) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = ctl ? setTimeout(function () { ctl.abort(); }, ms) : null;
+    var op = { method: "POST", body: JSON.stringify({ fn: fn, args: args, id: id }), credentials: "omit", redirect: "follow" };
+    if (ctl) op.signal = ctl.signal;
+    return fetch(API, op)
+      .then(function (r) { if (!r.ok) throw new Error("Error de conexión (" + r.status + ")"); return r.json(); })
+      .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
+  }
+  function llamar(fn, args) {
+    var id = UNA_VEZ[fn] ? huella() : "", ms = fn === "apiInstEntrar" ? 45000 : 60000;
+    activos++;
+    if (!reloj) reloj = setTimeout(function () { lento(true); }, 8000);
+    var fin = function () { activos = Math.max(0, activos - 1); if (!activos) { clearTimeout(reloj); reloj = null; lento(false); } };
+    return intento(fn, args, id, ms)
+      .catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return intento(fn, args, id, ms); }); })
+      .then(function (j) { fin(); if (!j.ok) throw new Error(j.error || "Error"); return j.r; },
+        function () { fin(); throw new Error("Sin conexión con el gestor"); });
+  }
+  function corredor() {
+    var ok = null, mal = null, o;
+    o = new Proxy({}, { get: function (t, k) {
+      if (k === "withSuccessHandler") return function (f) { ok = f; return o; };
+      if (k === "withFailureHandler") return function (f) { mal = f; return o; };
+      return function () {
+        llamar(String(k), Array.prototype.slice.call(arguments))
+          .then(function (r) { if (ok) ok(r); }, function (e) { if (mal) mal(e); });
+      };
+    } });
+    return o;
+  }
+  var parametros = {};
+  new URLSearchParams(location.search).forEach(function (v, k) { parametros[k] = v; });
+  window.google = { script: {
+    get run() { return corredor(); },
+    url: { getLocation: function (cb) { setTimeout(function () { cb({ parameter: parametros }); }, 0); } }
+  } };
+})();
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root { --verde:#2B5615; --verde-osc:#1f4010; --verde-claro:#e3ead9; --pizarra:#3E4560; --crema:#EFEDE6; --papel:#fbfaf6;
+    --tinta:#26282f; --gris:#6b6d75; --linea:#dcd8cc; --rojo:#a33b2b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--crema); color:var(--tinta); font-family:Montserrat,'Trebuchet MS',Arial,sans-serif; line-height:1.5; font-size:15px; }
+  main { max-width:560px; margin:0 auto; padding:8px 16px 120px; }
+  header { text-align:center; padding:18px 0 4px; }
+  header img { width:210px; max-width:62%; height:auto; display:block; margin:0 auto; }
+  .franja { margin-top:14px; border-radius:14px; padding:12px 16px; text-align:center; color:#fff; background:var(--verde); }
+  .franja.cerrada { background:var(--pizarra); }
+  .franja b { display:block; font-weight:900; letter-spacing:2px; font-size:16px; text-transform:uppercase; }
+  .franja span { display:block; font-size:13px; opacity:.92; margin-top:2px; }
+  .tarjeta { background:var(--papel); border:1px solid var(--linea); border-radius:16px; padding:18px 16px; margin-top:14px; }
+  h2 { font-weight:900; font-size:19px; margin:0 0 10px; color:var(--verde); text-transform:uppercase; letter-spacing:.6px; line-height:1.25; }
+  h3 { font-weight:900; font-size:16px; margin:26px 0 2px; color:var(--pizarra); text-transform:uppercase; letter-spacing:1.6px; }
+  h3::after { content:""; display:block; width:38px; height:3px; background:var(--verde); border-radius:2px; margin-top:6px; }
+  label { display:block; font-size:13px; font-weight:600; margin:14px 0 5px; color:var(--pizarra); }
+  input[type=text], input[type=tel], input[type=email], select {
+    width:100%; padding:12px 14px; font-size:16px; border:1px solid #cfcabb; border-radius:10px; background:#fff; font-family:inherit; color:var(--tinta); }
+  input:focus, select:focus { outline:2px solid var(--verde); outline-offset:1px; }
+  button { font-family:inherit; font-size:16px; cursor:pointer; }
+  .principal { width:100%; margin-top:18px; padding:15px; background:var(--verde); color:#fff; border:0; border-radius:999px; font-weight:800; letter-spacing:.8px; text-transform:uppercase; font-size:15px; }
+  .principal:disabled { background:#9fb093; cursor:default; }
+  .secundario { background:#fff; color:var(--verde); border:2px solid var(--verde); }
+  .secundario:disabled { background:#f3f1ea; color:#a9a698; border-color:#d3d0c6; }
+  .paso { display:flex; gap:10px; align-items:flex-start; background:var(--verde-claro); border-radius:12px; padding:12px 14px; font-size:14px; font-weight:600; color:var(--verde-osc); }
+  .enlace { background:none; border:0; color:var(--pizarra); text-decoration:underline; padding:12px 0; font-size:14px; width:100%; }
+  .nota { font-size:13px; color:var(--gris); }
+  .error { font-size:14px; color:var(--rojo); margin-top:10px; white-space:pre-line; }
+  .producto { display:flex; gap:14px; padding:14px 0; border-bottom:1px solid var(--linea); }
+  .producto:last-child { border-bottom:0; }
+  .foto { width:84px; height:84px; border-radius:12px; flex:none; background:var(--crema); overflow:hidden; display:flex; align-items:center; justify-content:center;
+    color:#c9c4b4; font-weight:900; font-size:30px; }
+  .foto img { width:100%; height:100%; object-fit:cover; display:block; }
+  .producto .info { flex:1; min-width:0; }
+  .producto .nombre { font-weight:800; font-size:15px; text-transform:uppercase; letter-spacing:.3px; line-height:1.3; }
+  .producto .tam { font-weight:500; color:var(--gris); text-transform:none; letter-spacing:0; font-size:13px; }
+  .producto .detalle { font-size:13px; color:var(--gris); margin:3px 0 8px; }
+  .producto .pie { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .precio { font-weight:800; color:var(--pizarra); font-size:16px; }
+  .cant { display:flex; align-items:center; gap:6px; }
+  .cant button { width:38px; height:38px; border-radius:50%; border:2px solid var(--verde); background:#fff; color:var(--verde); font-size:20px; font-weight:800; line-height:1; padding:0; }
+  .cant button.mas { background:var(--verde); color:#fff; }
+  .cant button:disabled { border-color:#d3d0c6; background:#fff; color:#c3c0b6; }
+  .cant span { min-width:22px; text-align:center; font-weight:800; }
+  .agotado { font-size:12px; font-weight:800; color:var(--rojo); text-transform:uppercase; letter-spacing:1px; }
+  .opcion { display:flex; gap:10px; align-items:flex-start; padding:13px; border:1px solid var(--linea); border-radius:12px; margin-top:8px; background:#fff; font-weight:400; font-size:15px; color:var(--tinta); }
+  .opcion:has(input:checked) { border-color:var(--verde); background:var(--verde-claro); }
+  .opcion input { margin-top:4px; accent-color:var(--verde); }
+  .fila { display:flex; justify-content:space-between; gap:12px; padding:5px 0; }
+  .fila.total { font-weight:900; font-size:18px; color:var(--pizarra); border-top:2px solid var(--linea); margin-top:6px; padding-top:10px; }
+  #barra { position:fixed; left:0; right:0; bottom:0; background:var(--pizarra); color:#fff; padding:12px 16px; display:none; box-shadow:0 -4px 16px rgba(0,0,0,.12); }
+  #barra div { max-width:560px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px; font-weight:600; font-size:14px; }
+  #barra button { padding:12px 20px; background:var(--crema); color:var(--verde); border:0; border-radius:999px; font-weight:900; letter-spacing:.8px; text-transform:uppercase; font-size:14px; }
+  #barra button:disabled { opacity:.5; }
+  .oculto { display:none !important; }
+  .casilla { display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-size:13px; }
+  .casilla input { accent-color:var(--verde); width:18px; height:18px; flex:none; margin-top:2px; }
+  .casilla label { font-weight:400; color:var(--tinta); }
+  .legal { margin-top:18px; font-size:12px; line-height:1.5; color:var(--gris); background:var(--crema); border-radius:10px; padding:10px 12px; }
+  .aviso-correo { margin-top:16px; background:var(--verde); color:#fff; border-radius:14px; padding:16px; text-align:center; }
+  .aviso-correo b { display:block; font-weight:900; font-size:17px; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; }
+  .aviso-correo span { display:block; font-size:14px; line-height:1.5; }
+  .aviso-correo.falla { background:var(--rojo); }
+  .pie-pagina { text-align:center; font-size:12px; color:var(--gris); margin-top:22px; letter-spacing:1px; text-transform:uppercase; }
+  a { color:var(--verde); font-weight:600; }
+  input[type=text], textarea { font-family:inherit; }
+  textarea { width:100%; min-height:70px; padding:12px 14px; font-size:16px; border:1px solid #cfcabb; border-radius:10px; background:#fff; color:var(--tinta); resize:vertical; }
+  .sub { text-align:center; font-size:12px; font-weight:800; letter-spacing:1.6px; text-transform:uppercase; color:var(--pizarra); margin:6px 0 0; }
+  .sedes { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .sedes button { flex:1 1 120px; min-height:46px; padding:8px 12px; border-radius:999px; border:1px solid var(--pizarra); background:#fff; color:var(--pizarra); font-weight:800; font-size:14px; }
+  .sedes button[aria-pressed=true] { background:var(--pizarra); color:#fff; }
+  .sedes small { display:block; font-weight:600; font-size:12px; }
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .kpi { background:var(--papel); border:1px solid var(--linea); border-radius:14px; padding:14px 8px; text-align:center; }
+  .kpi b { display:block; font-size:21px; font-weight:900; color:var(--pizarra); } .kpi.rojo b { color:var(--rojo); }
+  .kpi span { font-size:12px; color:var(--gris); font-weight:600; }
+  .chip { flex:none; align-self:flex-start; font-size:12px; font-weight:800; padding:4px 10px; border-radius:999px; background:#fff6dd; color:#7a5000; }
+  .chip.vencida { background:#f8e3df; color:#8a2c1e; } .chip.pagada { background:var(--verde-claro); color:var(--verde-osc); }
+  .cab { display:flex; justify-content:space-between; gap:12px; font-weight:900; font-size:16px; color:var(--pizarra); }
+  .cuenta .principal { margin-top:12px; padding:11px; font-size:13px; }
+  .sede-reg { border-top:1px solid var(--linea); margin-top:16px; padding-top:4px; }
+  .cant input { width:52px; height:38px; text-align:center; padding:0; font-weight:800; font-size:16px; border:1px solid #cfcabb; border-radius:10px; background:#fff; font-family:inherit; color:var(--tinta); }
+  .datos-pago { background:var(--pizarra); color:#fff; border-radius:14px; padding:14px 16px; margin-top:14px; font-size:14px; }
+  .datos-pago b { font-weight:900; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="logo.png" alt="Corazón de Tierra"><p class="sub" id="sub">Clientes institucionales</p></header>
+  <div class="franja oculto" id="franja"><b id="franja-titulo"></b><span id="franja-texto"></span></div>
+
+  <section id="p-entrar" class="tarjeta">
+    <h2>Entra a tu cuenta</h2>
+    <label for="nit">NIT o cédula del negocio</label>
+    <input id="nit" type="text" inputmode="text" autocomplete="off" placeholder="900.000.000-0">
+    <label for="wa">WhatsApp registrado</label>
+    <input id="wa" type="tel" inputmode="numeric" autocomplete="tel" placeholder="3001234567">
+    <p class="nota">Escríbelos como quieras: con o sin puntos, guion o espacios.</p>
+    <div class="error" id="entrar-error" role="alert"></div>
+    <button class="principal" id="btn-entrar">Entrar</button>
+    <p class="nota" style="text-align:center;margin:18px 0 0">¿Aún no estás registrado?</p>
+    <button class="principal secundario" id="btn-ir-registro" style="margin-top:8px">Registra tu negocio</button>
+  </section>
+
+  <section id="p-registro" class="oculto">
+    <div class="tarjeta">
+      <h2>Registra tu negocio</h2>
+      <p class="nota">Revisamos tus datos y te avisamos al correo cuando puedas pedir, con las condiciones acordadas.</p>
+      <label for="r-razon">Razón social</label><input id="r-razon" type="text" autocomplete="organization">
+      <label for="r-nit">NIT o cédula</label><input id="r-nit" type="text" placeholder="900.000.000-0" autocomplete="off">
+      <label for="r-resp">Persona responsable de los pedidos</label><input id="r-resp" type="text" autocomplete="name">
+      <label for="r-wa">WhatsApp</label><input id="r-wa" type="tel" inputmode="numeric" autocomplete="tel" placeholder="3001234567">
+      <p class="nota" style="margin:4px 0 0">Con este número y el NIT entras a hacer tus pedidos.</p>
+      <label for="r-correo">Correo electrónico</label><input id="r-correo" type="email" autocomplete="email" placeholder="compras@tunegocio.com">
+    </div>
+    <div class="tarjeta">
+      <h2>Tus sedes</h2>
+      <p class="nota">Cada sede recibe su pedido con su propia cuenta de cobro. Si solo tienes una, basta con la dirección.</p>
+      <div id="r-sedes"></div>
+      <button class="principal secundario" id="btn-sede" type="button">+ Agregar otra sede</button>
+    </div>
+    <div class="tarjeta">
+      <div class="legal" style="margin-top:0">En cumplimiento de la Ley 1581 de 2012, CORAZON DE TIERRA solicita su autorización para tratar sus datos de contacto y entrega con la finalidad de gestionar sus pedidos, entregas y cuentas de cobro y enviarle avisos de nuevas entregas. Puede solicitar la eliminación de su información en cualquier momento por WhatsApp<span id="legal-wa"></span>.</div>
+      <div class="casilla"><input id="r-acepta" type="checkbox"><label for="r-acepta" style="margin:0"><b>Autorizo el manejo de datos</b></label></div>
+      <div class="error" id="registro-error" role="alert"></div>
+      <button class="principal" id="btn-registrar">Enviar registro</button>
+      <button class="enlace" id="btn-registro-volver">Volver</button>
+    </div>
+  </section>
+
+  <section id="p-regok" class="tarjeta oculto">
+    <h2>¡Registro recibido!</h2>
+    <div class="aviso-correo"><b>📩 Te avisamos por correo</b><span id="regok-texto"></span></div>
+    <button class="enlace" id="btn-regok-volver">Volver al inicio</button>
+  </section>
+
+  <section id="p-casa" class="oculto">
+    <div class="tarjeta">
+      <h2 id="saludo"></h2>
+      <p class="nota" id="casa-texto" style="margin:0"></p>
+      <button class="principal" id="btn-pedir">Hacer un pedido</button>
+      <button class="principal secundario" id="btn-cuentas"></button>
+    </div>
+    <div id="en-curso"></div>
+    <button class="enlace" id="btn-salir">Salir</button>
+  </section>
+
+  <section id="p-pedido" class="oculto">
+    <div class="tarjeta" id="caja-sedes"><h2>¿Para qué sede?</h2><p class="nota" style="margin:0">Elige una sede, marca sus cantidades y pasa a la siguiente. Cada una tendrá su propia cuenta de cobro.</p><div class="sedes" id="sedes"></div></div>
+    <div class="tarjeta" id="lista"></div>
+    <button class="enlace" id="btn-pedido-volver">Volver</button>
+  </section>
+
+  <section id="p-resumen" class="tarjeta oculto">
+    <h2>Tu pedido</h2>
+    <div id="resumen"></div>
+    <label for="nota">¿Algo que debamos saber? (opcional)</label>
+    <textarea id="nota" maxlength="300"></textarea>
+    <p class="nota" id="resumen-nota"></p>
+    <div class="error" id="pedido-error" role="alert"></div>
+    <button class="principal" id="btn-enviar">Enviar pedido</button>
+    <button class="enlace" id="btn-cambiar">Cambiar productos</button>
+  </section>
+
+  <section id="p-listo" class="tarjeta oculto">
+    <h2>¡Pedido recibido!</h2>
+    <p>Tu solicitud es la <b id="listo-num"></b> por <b id="listo-total"></b>.</p>
+    <div class="aviso-correo"><b>📩 Por confirmar</b><span id="listo-texto"></span></div>
+    <button class="principal secundario" id="btn-listo">Volver al inicio</button>
+  </section>
+
+  <section id="p-cuentas" class="oculto">
+    <div class="kpis"><div class="kpi"><b id="k-pagar"></b><span>Por pagar</span></div><div class="kpi rojo" id="k-vencido-caja"><b id="k-vencido"></b><span>Vencido</span></div></div>
+    <div class="datos-pago oculto" id="datos-pago"></div>
+    <div class="error" id="cuentas-error" role="alert"></div>
+    <div id="cuentas"></div>
+    <p class="nota" style="text-align:center">Una cuenta aparece aquí cuando recibes el pedido y firmas. Los pagos, cuando los registramos.</p>
+    <button class="enlace" id="btn-cuentas-volver">Volver</button>
+  </section>
+  <p class="pie-pagina">Alimentos vivos · Cali</p>
+</main>
+<div id="barra"><div><span id="barra-texto"></span><button id="btn-seguir">Continuar</button></div></div>
+
+<script>
+  var E = { nit:'', wa:'', d:null, sede:0, cant:[], fotos:{}, fotosPedidas:false, inicio:null }, FOTOS_EL = {}, CLAVE = 'cdt_institucional';
+  var $ = function (id) { return document.getElementById(id); };
+  var PANTALLAS = ['entrar','registro','regok','casa','pedido','resumen','listo','cuentas'];
+  var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+  function ver(n) {
+    PANTALLAS.forEach(function (p) { $('p-' + p).classList.toggle('oculto', p !== n); });
+    $('barra').style.display = n === 'pedido' ? 'block' : 'none';
+    window.scrollTo(0, 0);
+  }
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function moneda(n) { return '$' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function dia(ymd) { var p = String(ymd || '').split('-').map(Number); return p.length === 3 && p[1] ? p[2] + ' de ' + MESES[p[1] - 1] + (p[0] !== new Date().getFullYear() ? ' de ' + p[0] : '') : ''; }
+  function plazo(n) { return n === 0 ? 'de contado' : 'a ' + n + (n === 1 ? ' día' : ' días'); }
+  function fila(a, b, cls) { var f = el('div', 'fila' + (cls ? ' ' + cls : '')); f.appendChild(el('span', '', a)); f.appendChild(el('span', '', b)); return f; }
+  function guardar(v) { try { if (v) sessionStorage.setItem(CLAVE, JSON.stringify(v)); else sessionStorage.removeItem(CLAVE); } catch (e) { /* sin memoria del navegador */ } }
+  function guardado() { try { return JSON.parse(sessionStorage.getItem(CLAVE) || 'null'); } catch (e) { return null; } }
+  function llamar(fn, arg, btn, exito, errEl) {
+    var texto = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Un momento…'; }
+    if (errEl) errEl.textContent = '';
+    var fin = function () { if (btn) { btn.disabled = false; btn.textContent = texto; } };
+    var r = google.script.run
+      .withSuccessHandler(function (res) { fin(); exito(res || {}); })
+      .withFailureHandler(function () {
+        fin();
+        if (errEl) errEl.textContent = fn === 'apiInstPedido'
+          ? 'No pudimos confirmar si tu pedido llegó. Vuelve a entrar: si aparece "por confirmar", ya lo tenemos.'
+          : 'No pudimos conectar. Intenta de nuevo en un momento.';
+      });
+    r[fn](arg);
+  }
+  function quien(x) { x = x || {}; x.nit = E.nit; x.whatsapp = E.wa; return x; }
+
+  /* ----- Entrar ----- */
+  function franja() {
+    var r = E.d ? E.d.ronda : E.inicio; if (!r) return;
+    $('franja').classList.remove('oculto'); $('franja').classList.toggle('cerrada', !r.abierto);
+    $('franja-titulo').textContent = r.abierto ? 'Pedidos abiertos' : 'Pedidos cerrados';
+    $('franja-texto').textContent = r.abierto ? 'Entrega: ' + r.entrega + ' · Pedidos hasta el ' + r.cierre : 'Te avisamos por correo cuando abramos la próxima entrega';
+  }
+  function entrar(btn, despues) {
+    llamar('apiInstEntrar', quien(), btn, function (d) {
+      if (d.estado !== 'ok') { guardar(null); $('entrar-error').textContent = d.mensaje || 'Revisa tus datos.'; ver('entrar'); return; }
+      guardar({ nit:E.nit, wa:E.wa });
+      E.d = d; E.cant = d.sedes.map(function () { return {}; }); E.sede = 0;
+      $('sub').textContent = d.cliente; franja(); (despues || casa)();
+    }, $('entrar-error'));
+  }
+  function casa() {
+    var d = E.d, b = $('btn-pedir');
+    $('saludo').textContent = 'Hola, ' + d.contacto;
+    b.disabled = !d.ronda.abierto; b.textContent = d.ronda.abierto ? 'Hacer un pedido' : 'Pedidos cerrados';
+    $('casa-texto').textContent = d.sedes.length > 1 ? 'Pides por ' + d.sedes.length + ' sedes. Cada una lleva su propia cuenta de cobro.' : 'Aquí haces tus pedidos y consultas tus cuentas.';
+    $('btn-cuentas').textContent = d.porPagar ? 'Mis cuentas · ' + moneda(d.porPagar) : 'Mis cuentas';
+    var c = $('en-curso'); c.textContent = '';
+    var tarjeta = function (num, p, chip, nota) {
+      var t = el('div', 'tarjeta cuenta'), a = el('div', 'cab'), f = el('div', 'fila');
+      a.appendChild(el('span', '', num + (p.sede ? ' · Sede ' + p.sede : ''))); a.appendChild(el('span', '', moneda(p.valor))); t.appendChild(a);
+      f.appendChild(el('span', 'nota', p.lineas.map(function (l) { return l.cantidad + ' × ' + l.producto; }).join(', '))); f.appendChild(el('span', 'chip' + (chip === 'Confirmado' ? ' pagada' : ''), chip)); t.appendChild(f);
+      if (nota) t.appendChild(el('div', 'nota', nota));
+      c.appendChild(t);
+    };
+    if (d.enCurso.length + d.porEntregar.length) c.appendChild(el('h3', '', 'Tus pedidos'));
+    d.enCurso.forEach(function (p) { p.valor = p.total; tarjeta(p.id, p, 'Por confirmar'); });
+    d.porEntregar.forEach(function (p) { tarjeta(p.cxc, p, 'Confirmado', (p.entrega ? 'Entrega: ' + p.entrega + '. ' : '') + 'La cuenta de cobro vale desde que firmas el recibido.'); });
+    ver('casa');
+  }
+
+  /* ----- Pedido por sede ----- */
+  function productos() { var r = []; E.d.catalogo.forEach(function (l) { l.productos.forEach(function (p) { p.pan = l.pan; r.push(p); }); }); return r; }
+  function precio(p, i) { return Math.max(0, p.precio - (p.pan ? E.d.sedes[i].descuento : 0)); }
+  function pedido(p) { return E.cant.reduce(function (a, c) { return a + (c[p.nombre] || 0); }, 0); }
+  function cuenta(i) {
+    var r = { u:0, v:0, lineas:[] };
+    productos().forEach(function (p) { var q = E.cant[i][p.nombre] || 0; if (q) { r.u += q; r.v += q * precio(p, i); r.lineas.push({ producto:p.nombre, cantidad:q, valor:q * precio(p, i) }); } });
+    return r;
+  }
+  function total() { return E.d.sedes.reduce(function (a, s, i) { var c = cuenta(i); a.u += c.u; a.v += c.v; return a; }, { u:0, v:0 }); }
+  function pintarSedes() {
+    var c = $('sedes'); c.textContent = '';
+    $('caja-sedes').classList.toggle('oculto', E.d.sedes.length < 2);
+    E.d.sedes.forEach(function (s, i) {
+      var b = el('button', '', s.nombre || 'Principal'), k = cuenta(i); b.type = 'button'; b.setAttribute('aria-pressed', i === E.sede);
+      b.appendChild(el('small', '', k.u ? k.u + ' · ' + moneda(k.v) : 'sin pedido'));
+      b.onclick = function () { E.sede = i; pintarPedido(); };
+      c.appendChild(b);
+    });
+    var t = total();
+    $('barra-texto').textContent = t.u ? t.u + (t.u === 1 ? ' producto · ' : ' productos · ') + moneda(t.v) : 'Elige tus productos';
+    $('btn-seguir').disabled = !t.u;
+  }
+  function pintarPedido() {
+    var c = $('lista'); c.textContent = ''; FOTOS_EL = {};
+    if (!E.d.catalogo.length) c.appendChild(el('p', 'nota', 'Por ahora no hay productos disponibles.'));
+    productos();
+    E.d.catalogo.forEach(function (l, i) {
+      var h = el('h3', '', l.nombre); if (!i) h.style.marginTop = '0'; c.appendChild(h);
+      l.productos.forEach(function (p) { c.appendChild(filaProducto(p)); });
+    });
+    pintarSedes();
+  }
+  function ponerFoto(e, uri) { var im = el('img'); im.alt = ''; im.onload = function () { e.textContent = ''; e.appendChild(im); }; im.src = uri; }
+  function filaProducto(p) {
+    var f = el('div', 'producto'), ft = el('div', 'foto', (p.nombre.match(/[A-ZÁÉÍÓÚÑ]/i) || [''])[0].toUpperCase()), info = el('div', 'info');
+    FOTOS_EL[p.nombre] = ft; if (E.fotos[p.nombre]) ponerFoto(ft, E.fotos[p.nombre]);
+    var n = el('div', 'nombre', p.nombre); if (p.tamano) n.appendChild(el('span', 'tam', ' · ' + p.tamano));
+    var pie = el('div', 'pie'), S = E.sede; pie.style.marginTop = '8px'; pie.appendChild(el('span', 'precio', moneda(precio(p, S))));
+    if (p.max <= 0) pie.appendChild(el('span', 'agotado', 'Agotado'));
+    else {
+      var c = el('div', 'cant'), menos = el('button', '', '−'), num = el('input'), mas = el('button', 'mas', '+');
+      num.type = 'text'; num.inputMode = 'numeric'; num.maxLength = 4; num.setAttribute('aria-label', 'Cantidad de ' + p.nombre);
+      menos.setAttribute('aria-label', 'Quitar uno de ' + p.nombre); mas.setAttribute('aria-label', 'Agregar uno de ' + p.nombre);
+      var poner = function (q) {
+        var libre = p.max - (pedido(p) - (E.cant[S][p.nombre] || 0));
+        q = Math.max(0, Math.min(libre, Math.floor(q) || 0));
+        if (q) E.cant[S][p.nombre] = q; else delete E.cant[S][p.nombre];
+        num.value = q; menos.disabled = !q; mas.disabled = q >= libre; pintarSedes();
+      };
+      menos.onclick = function () { poner((E.cant[S][p.nombre] || 0) - 1); }; mas.onclick = function () { poner((E.cant[S][p.nombre] || 0) + 1); };
+      num.onfocus = function () { num.select(); }; num.onchange = function () { poner(Number(num.value.replace(/\D/g, ''))); };
+      c.appendChild(menos); c.appendChild(num); c.appendChild(mas); pie.appendChild(c); poner(E.cant[S][p.nombre] || 0);
+    }
+    info.appendChild(n); info.appendChild(pie); f.appendChild(ft); f.appendChild(info); return f;
+  }
+  function cargarFotos() {
+    if (E.fotosPedidas) return; E.fotosPedidas = true;
+    google.script.run.withSuccessHandler(function (r) { E.fotos = r || {}; Object.keys(E.fotos).forEach(function (n) { if (FOTOS_EL[n]) ponerFoto(FOTOS_EL[n], E.fotos[n]); }); })
+      .withFailureHandler(function () { E.fotosPedidas = false; }).apiFotos();
+  }
+  function pintarResumen() {
+    var c = $('resumen'), n = 0, plazos = {}; c.textContent = '';
+    E.d.sedes.forEach(function (s, i) {
+      var k = cuenta(i); if (!k.u) return; n++; plazos[plazo(s.plazo)] = 1;
+      if (E.d.sedes.length > 1) { var h = el('h3', '', 'Sede ' + (s.nombre || 'principal')); if (n === 1) h.style.marginTop = '0'; c.appendChild(h); }
+      k.lineas.forEach(function (l) { c.appendChild(fila(l.cantidad + ' × ' + l.producto, moneda(l.valor))); });
+      if (s.direccion) c.appendChild(el('p', 'nota', '📍 ' + s.direccion));
+      if (E.d.sedes.length > 1) { var t = fila('Cuenta de cobro de esta sede', moneda(k.v)); t.style.fontWeight = '800'; c.appendChild(t); }
+    });
+    c.appendChild(fila('Total', moneda(total().v), 'total'));
+    var ps = Object.keys(plazos);
+    $('resumen-nota').textContent = (ps.length === 1 ? 'Pagas ' + ps[0] + (ps[0] === 'de contado' ? '. ' : ', contados desde hoy. ') : '') + 'Te confirmamos el pedido por correo. ' + (n > 1 ? 'La cuenta de cobro de cada sede llega' : 'La cuenta de cobro llega') + ' con la entrega y vale desde que firmas el recibido.';
+  }
+
+  /* ----- Mis cuentas ----- */
+  function pintarCuentas() {
+    var d = E.d, c = $('cuentas'), p = $('datos-pago'); c.textContent = ''; p.textContent = '';
+    $('k-pagar').textContent = moneda(d.porPagar); $('k-vencido').textContent = moneda(d.vencido); $('k-vencido-caja').classList.toggle('rojo', d.vencido > 0);
+    p.classList.toggle('oculto', !d.porPagar);
+    p.appendChild(el('b', '', '¿Cómo pagar?'));
+    p.appendChild(el('div', '', 'Bre-B o Nequi a la llave ' + d.pago.llave));
+    if (d.pago.cuenta) p.appendChild(el('div', '', d.pago.cuenta + (d.pago.titular ? ' · ' + d.pago.titular : '')));
+    p.appendChild(el('div', '', 'Puedes pagar varias cuentas en un solo giro. Envíanos el comprobante por WhatsApp' + (d.whatsapp ? ' al ' + d.whatsapp : '') + '.'));
+    if (!d.pendientes.length) c.appendChild(el('div', 'tarjeta', 'No tienes cuentas por pagar. ¡Gracias!'));
+    d.pendientes.forEach(function (x) { c.appendChild(tarjetaCuenta(x)); });
+    if (d.pagadas.length) { var h = el('h3', '', 'Pagadas'); c.appendChild(h); d.pagadas.forEach(function (x) { c.appendChild(tarjetaCuenta(x)); }); }
+    if (d.anuladas.length) {
+      c.appendChild(el('h3', '', 'Anuladas'));
+      d.anuladas.forEach(function (x) {
+        var t = el('div', 'tarjeta cuenta'), q = el('div', 'cab'), f = el('div', 'fila'), v = el('span', '', moneda(x.valor)); v.style.textDecoration = 'line-through';
+        q.appendChild(el('span', '', x.cxc)); q.appendChild(v); t.appendChild(q);
+        f.appendChild(el('span', 'nota', (x.sede ? 'Sede ' + x.sede + ' · ' : '') + 'anulada' + (x.fecha ? ' el ' + dia(x.fecha) : '') + '. Motivo: ' + x.motivo)); f.appendChild(el('span', 'chip vencida', 'Anulada')); t.appendChild(f); c.appendChild(t);
+      });
+    }
+  }
+  function tarjetaCuenta(x) {
+    var t = el('div', 'tarjeta cuenta'), a = el('div', 'cab'), f = el('div', 'fila'), v = !x.pagada && x.dias != null && x.dias < 0;
+    a.appendChild(el('span', '', x.cxc)); a.appendChild(el('span', '', moneda(x.valor))); t.appendChild(a);
+    var txt = x.pagada ? (x.fechaPago ? 'pagada el ' + dia(x.fechaPago) : 'pagada') + (x.ingreso ? ' · ' + x.ingreso : '') : v ? 'venció el ' + dia(x.vence) : x.dias === 0 ? 'vence hoy' : 'vence el ' + dia(x.vence);
+    f.appendChild(el('span', 'nota', (x.sede ? 'Sede ' + x.sede + ' · ' : '') + txt));
+    f.appendChild(el('span', 'chip' + (x.pagada ? ' pagada' : v ? ' vencida' : ''), x.pagada ? 'Pagada' : v ? 'Vencida' : 'Pendiente')); t.appendChild(f);
+    if (x.pdf) {
+      var er = el('div', 'error'), b = el('button', 'principal secundario', 'Ver cuenta de cobro');
+      b.onclick = function () {
+        llamar('apiInstPdf', quien({ cxc:x.cxc }), b, function (r) {
+          if (r.estado !== 'ok') { er.textContent = r.mensaje || 'No pudimos abrir la cuenta.'; return; }
+          var s = atob(r.base64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+          var l = el('a', 'principal', 'Abrir ' + x.cxc); l.style.cssText = 'display:block;text-align:center;text-decoration:none';
+          l.href = URL.createObjectURL(new Blob([u], { type:r.mime })); l.target = '_blank'; l.rel = 'noopener'; b.replaceWith(l); l.focus();
+        }, er);
+      };
+      t.appendChild(b); t.appendChild(er);
+    }
+    return t;
+  }
+
+  /* ----- Registro ----- */
+  function agregarSede() {
+    var c = $('r-sedes'), n = c.children.length + 1, w = el('div', n > 1 ? 'sede-reg' : ''), a = el('input'), b = el('input'), la = el('label', '', 'Nombre de la sede ' + n), lb = el('label', '', 'Dirección de entrega');
+    a.type = b.type = 'text'; a.id = 'sede-n' + n; b.id = 'sede-d' + n; la.htmlFor = a.id; lb.htmlFor = b.id;
+    a.placeholder = 'Ej.: Norte'; b.placeholder = 'Calle, número y barrio';
+    [la, a, lb, b].forEach(function (x) { w.appendChild(x); });
+    if (n > 1) { var q = el('button', 'enlace', 'Quitar esta sede'); q.type = 'button'; q.onclick = function () { w.remove(); numerar(); }; w.appendChild(q); }
+    c.appendChild(w); numerar();
+  }
+  function numerar() {
+    var h = $('r-sedes').children;
+    Array.prototype.forEach.call(h, function (w, i) { w.querySelector('label').textContent = h.length > 1 ? 'Nombre de la sede ' + (i + 1) : 'Nombre de la sede (opcional)'; });
+    $('btn-sede').classList.toggle('oculto', h.length >= 15);
+  }
+
+  $('btn-entrar').onclick = function () { E.nit = $('nit').value; E.wa = $('wa').value; entrar(this); };
+  $('wa').onkeydown = function (e) { if (e.key === 'Enter') $('btn-entrar').click(); };
+  $('btn-ir-registro').onclick = function () { if (!$('r-sedes').children.length) agregarSede(); ver('registro'); };
+  $('btn-registro-volver').onclick = $('btn-regok-volver').onclick = function () { ver('entrar'); };
+  $('btn-sede').onclick = agregarSede;
+  $('btn-registrar').onclick = function () {
+    var d = { razon:$('r-razon').value, nit:$('r-nit').value, responsable:$('r-resp').value, whatsapp:$('r-wa').value, correo:$('r-correo').value, acepta:$('r-acepta').checked,
+      sedes:Array.prototype.map.call($('r-sedes').children, function (w) { var i = w.querySelectorAll('input'); return { nombre:i[0].value, direccion:i[1].value }; }) };
+    llamar('apiInstRegistrar', d, this, function (r) {
+      if (r.estado !== 'ok') { $('registro-error').textContent = r.mensaje || 'Revisa los datos.'; return; }
+      $('regok-texto').textContent = 'Revisamos tus datos y te escribimos a ' + d.correo.trim() + ' cuando puedas pedir. Si no lo ves, busca en Spam o Promociones.';
+      ver('regok');
+    }, $('registro-error'));
+  };
+  $('btn-pedir').onclick = function () { pintarPedido(); cargarFotos(); ver('pedido'); };
+  $('btn-cuentas').onclick = function () { pintarCuentas(); ver('cuentas'); };
+  $('btn-cuentas-volver').onclick = $('btn-pedido-volver').onclick = casa;
+  $('btn-salir').onclick = function () { guardar(null); E.d = null; E.nit = E.wa = ''; $('nit').value = $('wa').value = ''; $('sub').textContent = 'Clientes institucionales'; franja(); ver('entrar'); };
+  $('btn-seguir').onclick = function () { $('pedido-error').textContent = ''; pintarResumen(); ver('resumen'); };
+  $('btn-cambiar').onclick = function () { pintarPedido(); ver('pedido'); };
+  $('btn-enviar').onclick = function () {
+    var ps = [];
+    E.d.sedes.forEach(function (s, i) { var k = cuenta(i); if (k.u) ps.push({ sede:s.nombre, items:k.lineas.map(function (l) { return { producto:l.producto, cantidad:l.cantidad }; }) }); });
+    llamar('apiInstPedido', quien({ pedidos:ps, nota:$('nota').value }), this, function (r) {
+      if (r.estado === 'ok') {
+        $('listo-num').textContent = r.num; $('listo-total').textContent = moneda(r.total); $('nota').value = '';
+        $('listo-texto').textContent = 'Revisamos tu pedido y te escribimos al correo con la fecha de entrega. ' + (ps.length > 1 ? 'La cuenta de cobro de cada sede llega' : 'La cuenta de cobro llega') + ' con la entrega.';
+        return ver('listo');
+      }
+      if (r.estado === 'sin_stock') {
+        E.d.catalogo = r.catalogo;
+        productos().forEach(function (p) {
+          var libre = p.max; E.cant.forEach(function (c) { var q = Math.min(c[p.nombre] || 0, libre); if (q) c[p.nombre] = q; else delete c[p.nombre]; libre -= q; });
+        });
+        pintarResumen(); $('pedido-error').textContent = 'Ajustamos tu pedido por disponibilidad:\n' + r.mensaje + '\nRevisa el resumen y envíalo de nuevo.';
+        if (!total().u) { pintarPedido(); ver('pedido'); }
+        return;
+      }
+      if (r.estado === 'cerrado') { E.d.ronda.abierto = false; franja(); }
+      $('pedido-error').textContent = r.mensaje || 'No pudimos registrar el pedido.';
+    }, $('pedido-error'));
+  };
+  $('btn-listo').onclick = function () { entrar(this); };
+
+  google.script.run.withSuccessHandler(function (r) { E.inicio = r; if (r.whatsapp) $('legal-wa').textContent = ' al ' + r.whatsapp; if (!E.d) franja(); })
+    .withFailureHandler(function () { /* la franja es informativa */ }).apiInicio();
+  var g0 = guardado();
+  if (g0) { E.nit = $('nit').value = g0.nit; E.wa = $('wa').value = g0.wa; entrar($('btn-entrar')); }
+</script>
+</body>
+</html>
